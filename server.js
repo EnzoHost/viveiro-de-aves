@@ -81,6 +81,13 @@ wss.on('connection', ws => {
       const msg = { t: 'luta', id: m.id, a: d.aveA, b: aveB, nomeA: jogadores.get(d.de).nome, nomeB: jogadores.get(meuId).nome, log: r.log, vencedor: r.vencedor };
       enviar(d.de, { ...msg, eu: 'a' }); enviar(meuId, { ...msg, eu: 'b' });
     }
+    if (m.t === 'doar') {
+      const para = txt(m.para, 24), valor = Math.floor(num(m.valor, 0, 1e9));
+      if (valor < 1) return;
+      if (para === meuId || !jogadores.has(para)) return enviar(meuId, { t: 'doacaoFalhou', valor, msg: 'Esse jogador não está mais online. Suas moedas voltaram.' });
+      enviar(para, { t: 'doacao', de: jogadores.get(meuId).nome, valor });
+      return enviar(meuId, { t: 'doado', valor, nome: jogadores.get(para).nome });
+    }
     if (m.t === 'cancelar') { const d = desafios.get(txt(m.id, 12)); if (d && d.de === meuId) { desafios.delete(m.id); enviar(d.para, { t: 'cancelado', id: m.id }); } }
   });
   ws.on('close', () => {

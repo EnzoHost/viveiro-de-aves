@@ -95,6 +95,9 @@ nav button[aria-current=page]{color:#fff;background:rgba(255,255,255,.14)}
 .oponente{background:var(--card);border-radius:16px;display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 10px 8px 8px;box-shadow:0 2px 0 var(--line)}
 .oponente img{width:56px;height:56px;border-radius:12px;object-fit:cover}
 .oponente .btn{padding:0 14px}
+.oponente .botoes{display:flex;flex-direction:column;gap:6px}
+.rapidos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.rapidos .btn{padding:0 4px}
 .placar{display:flex;gap:10px}.placar div{flex:1;background:var(--track);border-radius:14px;padding:8px;text-align:center}
 .placar b{display:block;font:800 26px/1 'Baloo 2',sans-serif}.placar span{font-size:13px;color:var(--soft);font-weight:800}
 .arena{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;text-align:center;margin:10px 0}
@@ -613,6 +616,9 @@ document.addEventListener('click',ev=>{
   else if(d.casal){const [x,y]=d.casal.split(',');colocarNinho(x,y)}
   else if(d.chocar)chocar(d.chocar);
   else if(d.desafiar)escolherParaDesafiar(d.desafiar);
+  else if(d.doar)telaDoar(d.doar);
+  else if(d.rapido)$('#valorDoar').value=d.rapido;
+  else if(b.id==='confirmarDoar')confirmarDoar();
   else if(d.lutador)enviarDesafio(d.lutador);
   else if(d.aceitar)responder(d.aceitar);
   else if(b.id==='recusarDesafio')responder(null);
@@ -659,7 +665,7 @@ function lutasUI(){
   if(pend)h+=`<div class="cartao"><h3>Desafio enviado para ${esc(pend.nome)}</h3><p>Esperando a resposta (até 60 segundos). Sua ave: ${esc(pend.aveNome)}.</p><button class="btn vermelho" id="cancelarDesafio" style="margin-top:8px">Cancelar</button></div>`;
   h+=`<h3 style="margin:16px 0 8px">Jogadores online</h3>`;
   h+=online.length?`<div class="lista" style="margin:0">${online.map(j=>`<div class="oponente">${j.lider?imgAve(j.lider):`<img src="${svgAve('#888','#ccc')}" alt="">`}<div><b>${esc(j.nome)}</b><div class="sub">${j.lider?'Líder: '+esc(j.lider.nome)+' · '+esc(nomeEsp(j.lider))+' · poder '+fmt(j.lider.poder):'Ainda sem aves'}</div></div>
-      <button class="btn" data-desafiar="${esc(j.id)}" ${pend||!apt.length||!conectado?'disabled':''}>Desafiar</button></div>`).join('')}</div>`
+      <div class="botoes"><button class="btn" data-desafiar="${esc(j.id)}" ${pend||!apt.length||!conectado?'disabled':''}>Desafiar</button><button class="btn claro" data-doar="${esc(j.id)}" ${!conectado||S.dinheiro<1?'disabled':''}>Doar</button></div></div>`).join('')}</div>`
     :`<div class="vazio" style="min-height:0">${conectado?'Ninguém online agora. Mande o link do jogo para um amigo e peça para ele abrir a aba Lutas:':'Assim que conectar, os jogadores online aparecem aqui.'}<b style="color:var(--ink);word-break:break-all">${esc(location.href.split('#')[0])}</b></div>`;
   if(!apt.length)h+=`<p class="sub" style="margin-top:10px">Você precisa de um pássaro jovem ou adulto fora do ninho para lutar.</p>`;
   el.innerHTML=h;
@@ -739,7 +745,29 @@ function animarLuta(m){
   };
   setTimeout(passo,rapido?0:700);
 }
+function telaDoar(pid){
+  const j=online.find(x=>x.id===pid);if(!j)return;
+  telaDoar.pid=pid;const d=Math.floor(S.dinheiro);
+  const r=[10,100,1000].filter(v=>v<=d);
+  $('#folha').innerHTML=`<h2>Doar moedas para ${esc(j.nome)}</h2><p class="sub">Você tem $${fmt(d)}. As moedas saem do seu cofre e vão direto para ${esc(j.nome)}.</p>
+    <div class="cartao" style="margin:10px 0 0;box-shadow:none;padding:0;background:none"><input id="valorDoar" type="number" inputmode="numeric" min="1" max="${d}" placeholder="Quantas moedas?"></div>
+    <div class="rapidos">${r.map(v=>`<button class="btn claro" data-rapido="${v}">$${fmt(v)}</button>`).join('')}<button class="btn claro" data-rapido="${Math.floor(d/2)}">Metade</button></div>
+    <div class="acoes"><button class="btn claro largo" id="fecharFicha">Voltar</button><button class="btn largo" id="confirmarDoar">Doar</button></div>`;
+  $('#modal').hidden=false;$('#valorDoar').focus();
+}
+function confirmarDoar(){
+  const j=online.find(x=>x.id===telaDoar.pid),v=Math.floor(Number($('#valorDoar').value));
+  if(!j){toast('Esse jogador saiu do jogo');return fechar()}
+  if(!(v>=1)){toast('Escreva quantas moedas quer doar');return}
+  if(v>S.dinheiro){toast('Você só tem $'+fmt(Math.floor(S.dinheiro)));return}
+  S.dinheiro-=v;salvar();topo();
+  mandar({t:'doar',para:j.id,valor:v});
+  $('#modal').hidden=true;lutasUI();
+}
 function receber(m){
+  if(m.t==='doacao'){S.dinheiro+=m.valor;salvar();topo();toast(m.de+' te doou $'+fmt(m.valor)+'!');return}
+  if(m.t==='doado'){toast('Você doou $'+fmt(m.valor)+' para '+m.nome);return}
+  if(m.t==='doacaoFalhou'){S.dinheiro+=m.valor;salvar();topo();toast(m.msg);return}
   if(m.t==='lista'){online=m.jogadores.filter(j=>j.id!==S.jogadorId);if(aba==='lutas')lutasUI()}
   else if(m.t==='enviado'){if(pend)pend.id=m.id}
   else if(m.t==='desafio'){if(recebido||lutando||pend)mandar({t:'resposta',id:m.id,aceito:false});else mostrarDesafio(m)}
