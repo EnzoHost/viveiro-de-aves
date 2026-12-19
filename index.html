@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Viveiro de Aves</title>
-<meta name="claude:search" content="Jogo de fazendinha de pássaros para celular: abra caixas para ganhar aves de espécies reais, cada uma com variações de cor, alimente, cuide do crescimento e venda para ampliar o viveiro. Cada ave tem ficha com tamanho, peso, vida e força, e a mais forte vira líder do bando. Tem álbum de coleção, ranking e fotos reais de domínio público. Parecido com jogos de coleção e de criar bichinhos.">
+<meta name="claude:search" content="Jogo de fazendinha de pássaros para celular: abra caixas para ganhar aves de espécies reais, cada uma com variações de cor, alimente, cuide do crescimento, forme casais num ninho pago para ter filhotes e venda para ampliar o viveiro. Cada ave tem ficha com tamanho, peso, vida e força, e a mais forte vira líder do bando. Tem álbum de coleção, ranking e fotos reais de domínio público. Parecido com jogos de coleção e de criar bichinhos.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
@@ -77,6 +77,15 @@ nav button[aria-current=page]{color:#fff;background:rgba(255,255,255,.14)}
 .rodape-card .btn{flex:1 1 100%;padding:0 10px;font-size:15px}
 .vazio{background:var(--card);border:3px dashed var(--line);border-radius:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:18px;text-align:center;color:var(--soft);font-weight:700;min-height:200px}
 .vazio svg{width:64px;opacity:.7}
+#ninhos{display:grid;gap:8px;margin-bottom:12px}
+.ninho{background:#8a5a2b;color:#fff;border-radius:18px;padding:10px 12px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:center}
+.ninho .par{display:flex}.ninho .par img{width:46px;height:46px;border-radius:50%;object-fit:cover;border:3px solid #f5deb3}
+.ninho .par img+img{margin-left:-14px}
+.ninho b{font-size:15px}.ninho small{display:block;color:#f5deb3;font-weight:700;font-size:13px}
+.ninho .trilho{background:rgba(0,0,0,.25);margin-top:4px}.ninho .trilho i{background:#f5deb3}
+.ninho .btn{grid-column:1/-1}
+.casais{display:grid;gap:6px;margin-top:8px}
+.casais .btn{text-align:left;display:flex;justify-content:space-between;gap:8px;align-items:center}
 /* loja */
 .secao{margin:20px 0 10px;font-size:26px}
 .caixas{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:12px}
@@ -167,6 +176,7 @@ nav button[aria-current=page]{color:#fff;background:rgba(255,255,255,.14)}
       <h2>Seu viveiro</h2>
       <button class="btn verde" id="alimentarTodos">Alimentar todos</button>
     </div>
+    <div id="ninhos"></div>
     <div class="grade" id="grade"></div>
   </section>
 
@@ -247,6 +257,11 @@ const VIV=[[3,0,'Gaiola pequena'],[5,120,'Gaiola grande'],[8,450,'Viveiro'],[12,
 const NOMES=['Pipoca','Kiwi','Bolinha','Chico','Lua','Sol','Pingo','Nina','Zeca','Mel','Tiê','Juju','Fubá','Paçoca','Biscoito','Cacau','Jade','Safira','Rubi','Trovão','Faísca','Nuvem','Pitoco','Lola','Bento','Dengo','Amora','Caju','Pérola','Zumbi','Tico','Teco'];
 const RACAO=2, FRUTA=10, FOME_MIN=30, FELIZ_MIN=60;
 const KEY='viveiro-aves-v1';
+const DESCANSO=10;                      // minutos de descanso do casal depois de uma ninhada
+const precoNinho=e=>Math.max(30,Math.round(BASE[e.t]*0.6));
+const tempoOvo=e=>Math.max(3,TEMPO[e.t]*0.75); // minutos para o ovo chocar
+const sexoPara=c=>c.id==='macho'?'M':c.id==='femea'?'F':(Math.random()<0.5?'M':'F');
+const simb=a=>a.sexo==='M'?'♂':'♀';
 
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -271,7 +286,10 @@ function caixaArte(cx,cls='arte'){return `<svg class="${cls}" viewBox="0 0 80 74
 
 /* ---------- estado ---------- */
 let S;
-function novoJogo(){return {v:1,dinheiro:120,nivel:0,aves:[],vistos:{},t:Date.now(),salvo:0,caixas:0,vendidas:0}}
+function novoJogo(){return {v:1,dinheiro:120,nivel:0,aves:[],ninhos:[],vistos:{},t:Date.now(),salvo:0,caixas:0,vendidas:0}}
+function arrumar(){S.ninhos=S.ninhos||[];S.aves.forEach(a=>{if(!a.sexo)a.sexo=sexoPara(corDe(sp(a.esp),a.cor))})}
+const noNinho=uid=>S.ninhos.some(n=>n.a===uid||n.b===uid);
+const descansando=a=>(a.desc||0)>Date.now();
 function lerLocal(){try{const r=localStorage.getItem(KEY);return r?JSON.parse(r):null}catch(e){return null}}
 function valido(s){return s&&s.v===1&&Array.isArray(s.aves)}
 
@@ -323,7 +341,7 @@ async function nuvem(){
     if(snap.metadata?.fromCache&&!snap.exists)return;
     if(snap.exists){
       const d=snap.data(),r=d&&d.save?JSON.parse(d.save):null;
-      if(valido(r)&&(r.salvo||0)>(S.salvo||0)){S=r;passarTempo();tudo();toast('Jogo carregado da nuvem')}
+      if(valido(r)&&(r.salvo||0)>(S.salvo||0)){S=r;arrumar();passarTempo();tudo();toast('Jogo carregado da nuvem')}
     }
     pronto=true;if(sujo)gravar();
   }catch(e){}
@@ -349,7 +367,7 @@ function cardAve(a,lid){
      ${s.c.mult>=1.8?'<span class="chip cor-rara">Cor rara</span>':''}
      ${a.uid===lid?COROA.replace('class="coroa"','class="mini-coroa"'):''}</button>
    <div class="info">
-     <div><h3>${esc(a.nome)}</h3><div class="sub">${esc(s.e.nome)} ${esc(s.c.nome)} · <span class="fase">${s.fase}</span></div></div>
+     <div><h3>${esc(a.nome)}</h3><div class="sub">${simb(a)} ${esc(s.e.nome)} ${esc(s.c.nome)} · <span class="fase">${s.fase}</span>${noNinho(a.uid)?' · no ninho':''}</div></div>
      <div class="stats">
        <div><span>Tamanho</span><b class="s-tam"></b></div><div><span>Peso</span><b class="s-peso"></b></div>
        <div><span>Vida</span><b class="s-vida"></b></div><div><span>Força</span><b class="s-forca"></b></div>
@@ -378,7 +396,7 @@ function viveiro(){
   if(livres>0)h+=`<div class="vazio"><svg viewBox="0 0 64 64"><ellipse cx="32" cy="40" rx="20" ry="14" fill="none" stroke="currentColor" stroke-width="4"/><path d="M14 40q18 10 36 0" stroke="currentColor" stroke-width="4" fill="none"/></svg>${livres===1?'1 lugar livre':livres+' lugares livres'}<button class="btn" data-ir="loja">Abrir caixa</button></div>`;
   $('#grade').innerHTML=h;
   S.aves.forEach(a=>{const el=document.querySelector(`.ave[data-uid="${a.uid}"]`);if(el)pinta(el,a)});
-  cena();
+  cena();ninhosUI();
 }
 function loja(){
   $('#caixas').innerHTML=CAIXAS.map(cx=>`<div class="caixa">${caixaArte(cx)}<div><h3>${cx.nome}</h3><div class="valor"><span class="coin"></span>${fmt(cx.preco)}</div></div>
@@ -421,6 +439,7 @@ function ficha(uid){
    <div class="ficha"><div><span>Tamanho</span><b>${fmt(s.tam)} cm</b></div><div><span>Peso</span><b>${peso(s.peso)}</b></div><div><span>Vida</span><b>${fmt(s.vida)}</b></div><div><span>Força</span><b>${fmt(s.forca)}</b></div></div>
    <div class="extra"><span>Poder ${fmt(s.poder)}${L&&L.uid===uid?' · Líder do bando':''}</span><span class="valor"><span class="coin"></span>Vale ${fmt(s.valor)}${Lv&&Lv.uid===uid?' · O mais valioso':''}</span><span>Genética ${Math.round(a.genes*100)}% · Cuidado ${Math.round(a.cuidado*100)}%</span></div>
    <div class="barras"><label>Fome<div class="trilho fome"><i style="width:${a.fome}%"></i></div></label><label>Humor<div class="trilho feliz"><i style="width:${a.feliz}%"></i></div></label><label>Cresc.<div class="trilho cres"><i style="width:${a.cresc}%"></i></div></label></div>
+   <div class="natureza"><b>Reprodução · ${a.sexo==='M'?'macho':'fêmea'}</b>${reproducao(a)}</div>
    <div class="natureza"><b>Na natureza · ${esc(s.e.iucn)}</b>${esc(s.e.nat)} Adulto: cerca de ${s.e.cm} cm e ${peso(s.e.g)}.</div>
    <div class="acoes">
      <button class="btn" data-racao="${uid}">Ração $${RACAO}</button>
@@ -458,7 +477,7 @@ function abrirCaixa(id){
   if(!pagar(cx.preco))return;
   const t=sortear(cx.p)+1,e=rnd(ESP.filter(x=>x.t===t)),c=e.cores[sortear(e.cores.map(c=>c.w*(c.mult>=1.8?cx.sorte:1)))];
   const usados=new Set(S.aves.map(a=>a.nome)),livres=NOMES.filter(n=>!usados.has(n));
-  const a={uid:Date.now().toString(36)+Math.random().toString(36).slice(2,6),esp:e.id,cor:c.id,cresc:0,fome:80,feliz:70,genes:+(0.85+Math.random()*0.3).toFixed(3),cuidado:1,nome:rnd(livres.length?livres:NOMES)};
+  const a={uid:Date.now().toString(36)+Math.random().toString(36).slice(2,6),esp:e.id,cor:c.id,cresc:0,fome:80,feliz:70,genes:+(0.85+Math.random()*0.3).toFixed(3),cuidado:1,nome:rnd(livres.length?livres:NOMES),sexo:sexoPara(c)};
   const novo=!S.vistos[e.id+':'+c.id];S.vistos[e.id+':'+c.id]=1;S.aves.push(a);S.caixas++;salvar();topo();
   const raro=cx.id!=='madeira'||t>1;
   $('#folha').innerHTML=`<div class="revelar"><h2>${cx.nome}</h2>${caixaArte(cx,'arte tremer')}<p class="sub">Abrindo…</p></div>`;
@@ -472,8 +491,75 @@ function abrirCaixa(id){
       <div class="acoes"><button class="btn largo" id="verNova" data-uid="${a.uid}">Ver no viveiro</button></div></div>`;
   },raro?1600:1100);
 }
+/* ---------- reprodução ---------- */
+const minutos=ms=>Math.max(1,Math.ceil(ms/60000))+' min';
+function reproducao(a){
+  const e=sp(a.esp);
+  if(noNinho(a.uid)){const n=S.ninhos.find(n=>n.a===a.uid||n.b===a.uid),o=S.aves.find(x=>x.uid===(n.a===a.uid?n.b:n.a));return `Chocando um ovo com ${esc(o?o.nome:'o par')}.`}
+  if(a.cresc<100)return 'Só adultos podem formar casal. Cuide para crescer!';
+  if(descansando(a))return `Descansando depois da ninhada: falta ${minutos(a.desc-Date.now())}.`;
+  const par=S.aves.filter(b=>b.esp===a.esp&&b.sexo!==a.sexo&&b.cresc>=100&&!noNinho(b.uid)&&!descansando(b));
+  const info=`Ninho custa $${fmt(precoNinho(e))} e o ovo choca em ${tempoOvo(e)} min. O filhote puxa a cor dos pais e pode nascer com cor rara.`;
+  if(!par.length)return info+` Precisa de ${a.sexo==='M'?'uma fêmea adulta':'um macho adulto'} de ${esc(e.nome)} livre.`;
+  return info+`<div class="casais">${par.map(b=>`<button class="btn verde" data-casal="${a.uid},${b.uid}"><span>Casal com ${esc(b.nome)} ${simb(b)}</span><span>Ninho $${fmt(precoNinho(e))}</span></button>`).join('')}</div>`;
+}
+function colocarNinho(u1,u2){
+  const a=S.aves.find(x=>x.uid===u1),b=S.aves.find(x=>x.uid===u2);if(!a||!b)return;
+  const e=sp(a.esp);if(!pagar(precoNinho(e)))return;
+  const ag=Date.now();
+  S.ninhos.push({id:ag.toString(36),a:a.uid,b:b.uid,esp:a.esp,ini:ag,fim:ag+tempoOvo(e)*60000});
+  salvar();toast('Ninho pronto! '+a.nome+' e '+b.nome+' estão chocando um ovo');
+  $('#modal').hidden=true;aberta=null;ir('viveiro');
+}
+function herdar(e,pa,pb,sexo){
+  const r=Math.random(),ids=e.cores.map(c=>c.id);
+  if(ids.includes('macho')){
+    if(r<0.04||((pa.cor==='leuc'||pb.cor==='leuc')&&r<0.3))return {cor:'leuc',mut:pa.cor!=='leuc'&&pb.cor!=='leuc'};
+    return {cor:sexo==='M'?'macho':'femea',mut:false};
+  }
+  if(e.cores.length>1&&r<0.1){
+    const outras=e.cores.filter(c=>c.id!==pa.cor&&c.id!==pb.cor);
+    if(outras.length)return {cor:outras[sortear(outras.map(c=>c.w*(c.mult>=1.8?2:1)))].id,mut:true};
+  }
+  return {cor:r<0.55?pa.cor:pb.cor,mut:false};
+}
+function chocar(id){
+  const n=S.ninhos.find(x=>x.id===id);if(!n||Date.now()<n.fim)return;
+  if(S.aves.length>=cap()){toast('Viveiro cheio: amplie o espaço ou venda uma ave');return}
+  const pa=S.aves.find(x=>x.uid===n.a)||{cor:'',genes:1,cuidado:1},pb=S.aves.find(x=>x.uid===n.b)||pa,e=sp(n.esp);
+  const sexo=Math.random()<0.5?'M':'F',h=herdar(e,pa,pb,sexo),c=corDe(e,h.cor);
+  const g=(pa.genes+pb.genes)/2+(Math.random()*0.13-0.05)+((pa.cuidado+pb.cuidado)/2-1)*0.2;
+  const usados=new Set(S.aves.map(a=>a.nome)),livres=NOMES.filter(x=>!usados.has(x));
+  const f={uid:Date.now().toString(36)+Math.random().toString(36).slice(2,6),esp:e.id,cor:c.id,cresc:0,fome:80,feliz:80,genes:+Math.min(1.35,Math.max(0.8,g)).toFixed(3),cuidado:1,nome:rnd(livres.length?livres:NOMES),sexo};
+  const ag=Date.now();[pa,pb].forEach(p=>{if(p.uid)p.desc=ag+DESCANSO*60000});
+  S.ninhos=S.ninhos.filter(x=>x.id!==id);
+  const novo=!S.vistos[e.id+':'+c.id];S.vistos[e.id+':'+c.id]=1;S.aves.push(f);S.nascidos=(S.nascidos||0)+1;salvar();topo();
+  $('#folha').innerHTML=`<div class="revelar"><span class="chip" style="background:${TIER[e.t].c};font-size:15px">Nasceu!</span>${h.mut?' <span class="chip" style="background:#fff;color:#7a4b00;font-size:15px">Mutação de cor</span>':''}
+    <div class="brilho" style="border-color:#f5deb3">${imgTag(e,c,e.nome)}</div>
+    <h2>${esc(f.nome)} ${simb(f)}${novo?'<span class="novo">Nova no álbum</span>':''}</h2><div class="sub">${esc(e.nome)} ${esc(c.nome)} · filho de ${esc(pa.nome||'?')} e ${esc(pb.nome||'?')} · genética ${Math.round(f.genes*100)}%</div>
+    <div class="acoes"><button class="btn largo" id="verNova" data-uid="${f.uid}">Ver no viveiro</button></div></div>`;
+  $('#modal').hidden=false;
+}
+let chaveNinhos='';
+function ninhosUI(){
+  const ag=Date.now(),cheio=S.aves.length>=cap();
+  chaveNinhos=S.ninhos.map(n=>n.id+(ag>=n.fim?1:0)).join()+cheio;
+  $('#ninhos').innerHTML=S.ninhos.map(n=>{
+    const e=sp(n.esp),pa=S.aves.find(x=>x.uid===n.a),pb=S.aves.find(x=>x.uid===n.b),ok=ag>=n.fim;
+    const im=p=>p?imgTag(e,corDe(e,p.cor),p.nome):'';
+    return `<div class="ninho" data-ninho="${n.id}"><div class="par">${im(pa)}${im(pb)}</div>
+      <div><b>Ovo de ${esc(pa?pa.nome:'?')} e ${esc(pb?pb.nome:'?')}</b><small class="nt">${ok?'Pronto para chocar!':'Choca em '+minutos(n.fim-ag)}</small><div class="trilho"><i style="width:${Math.min(100,(ag-n.ini)/(n.fim-n.ini)*100)}%"></i></div></div>
+      ${ok?`<button class="btn" data-chocar="${n.id}" ${cheio?'disabled':''}>${cheio?'Viveiro cheio: libere um lugar':'Chocar o filhote'}</button>`:''}</div>`}).join('');
+}
+function ninhosTique(){
+  const ag=Date.now(),k=S.ninhos.map(n=>n.id+(ag>=n.fim?1:0)).join()+(S.aves.length>=cap());
+  if(k!==chaveNinhos)return ninhosUI();
+  S.ninhos.forEach(n=>{const el=document.querySelector(`.ninho[data-ninho="${n.id}"]`);if(!el||ag>=n.fim)return;el.querySelector('.nt').textContent='Choca em '+minutos(n.fim-ag);el.querySelector('.trilho i').style.width=Math.min(100,(ag-n.ini)/(n.fim-n.ini)*100)+'%'});
+}
+
 function vender(uid){
   const a=S.aves.find(x=>x.uid===uid);if(!a)return;
+  if(noNinho(uid)){toast(a.nome+' está chocando no ninho');return}
   if(!confirmaVenda){confirmaVenda=true;ficha(uid);return}
   const v=stats(a).valor;S.dinheiro+=v;S.aves=S.aves.filter(x=>x.uid!==uid);S.vendidas++;salvar();
   $('#modal').hidden=true;aberta=null;confirmaVenda=false;toast(a.nome+' vendido por $'+fmt(v));tudo();
@@ -493,6 +579,8 @@ document.addEventListener('click',ev=>{
   else if(d.caixa)abrirCaixa(d.caixa);
   else if(d.ave)ficha(d.ave);
   else if(d.esp)figura(d.esp,d.cor);
+  else if(d.casal){const [x,y]=d.casal.split(',');colocarNinho(x,y)}
+  else if(d.chocar)chocar(d.chocar);
   else if(b.id==='fecharFicha')fechar();
   else if(b.id==='verNova'){$('#modal').hidden=true;ir('viveiro');const el=document.querySelector(`.ave[data-uid="${d.uid}"]`);el&&el.scrollIntoView({block:'center'})}
   else if(b.id==='btnAmpliar'){const p=VIV[S.nivel+1];if(p&&pagar(p[1])){S.nivel++;salvar();toast('Agora você tem '+p[2]+' com '+p[0]+' lugares!');tudo()}}
@@ -509,6 +597,7 @@ function tique(){
   if(aba==='viveiro'){
     S.aves.forEach(a=>{const el=document.querySelector(`.ave[data-uid="${a.uid}"]`);if(el)pinta(el,a)});
     const L=lider();if((L&&L.uid)!==liderAntes){liderAntes=L&&L.uid;viveiro()}
+    ninhosTique();
   }
   if(!S.aves.length&&S.dinheiro<CAIXAS[0].preco){S.dinheiro=CAIXAS[0].preco;salvar();toast('Ajuda do viveiro: moedas para uma nova caixa');if(aba==='loja')loja()}
   if(++seg%15===0)salvar();
@@ -518,6 +607,7 @@ function tique(){
 function start(data){
   const h=data&&data.S;
   S=valido(h)?h:(valido(lerLocal())?lerLocal():novoJogo());
+  arrumar();
   passarTempo();
   window.claude?.hot?.snapshot?.(()=>({S}));
   ir('viveiro');
