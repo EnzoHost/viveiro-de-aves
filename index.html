@@ -28,7 +28,7 @@ claude-header{display:flex;align-items:center;gap:10px;position:sticky;top:0;z-i
 .coin{width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff3b8,var(--sun) 45%,#c98d00);flex:none;box-shadow:inset 0 0 0 1.5px #b07800}
 main{max-width:1000px;margin:0 auto;padding:0 16px calc(96px + env(safe-area-inset-bottom,0px))}
 .view[hidden]{display:none}
-nav{position:fixed;left:0;right:0;bottom:0;z-index:5;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--leaf);padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px))}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:5;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--leaf);padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px))}
 nav button{background:none;color:#cfe8da;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:13px;font-weight:800;padding:4px}
 nav button svg{width:24px;height:24px}
 nav button[aria-current=page]{color:#fff;background:rgba(255,255,255,.14)}
@@ -86,6 +86,29 @@ nav button[aria-current=page]{color:#fff;background:rgba(255,255,255,.14)}
 .ninho .btn{grid-column:1/-1}
 .casais{display:grid;gap:6px;margin-top:8px}
 .casais .btn{text-align:left;display:flex;justify-content:space-between;gap:8px;align-items:center}
+/* lutas */
+.cartao{background:var(--card);border-radius:18px;padding:14px;box-shadow:0 2px 0 var(--line);margin-bottom:12px}
+.cartao p{margin:4px 0 0;color:var(--soft);font-weight:700;font-size:14px}
+.cartao input{font:inherit;font-size:16px;width:100%;min-height:44px;border:2px solid var(--line);border-radius:12px;padding:0 12px;background:var(--bg);color:var(--ink);margin:8px 0}
+.status{display:flex;align-items:center;gap:8px;font-weight:800}
+.status i{width:12px;height:12px;border-radius:50%;background:#d9463b}.status i.on{background:#2fa45f}
+.oponente{background:var(--card);border-radius:16px;display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 10px 8px 8px;box-shadow:0 2px 0 var(--line)}
+.oponente img{width:56px;height:56px;border-radius:12px;object-fit:cover}
+.oponente .btn{padding:0 14px}
+.placar{display:flex;gap:10px}.placar div{flex:1;background:var(--track);border-radius:14px;padding:8px;text-align:center}
+.placar b{display:block;font:800 26px/1 'Baloo 2',sans-serif}.placar span{font-size:13px;color:var(--soft);font-weight:800}
+.arena{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;text-align:center;margin:10px 0}
+.arena .lado{display:flex;flex-direction:column;align-items:center;gap:4px}
+.arena img{width:min(130px,34vw);aspect-ratio:1;border-radius:50%;object-fit:cover;border:5px solid var(--sun);transition:transform .15s}
+.arena .lado.vermelho img{border-color:#d9463b}
+.arena .lado.bate img{transform:scale(1.12) rotate(-6deg)}
+.arena .lado.leva img{transform:translateX(6px);filter:brightness(1.4)}
+.arena .hp{width:100%;height:12px;border-radius:12px;background:var(--track);overflow:hidden}
+.arena .hp i{display:block;height:100%;background:#2fa45f;transition:width .3s}
+.arena .vs{grid-column:1/-1;font:800 20px 'Baloo 2',sans-serif;min-height:28px}
+.escolha{display:grid;gap:6px;margin-top:10px}
+.escolha .btn{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:center;text-align:left;padding:6px 12px 6px 6px}
+.escolha img{width:44px;height:44px;border-radius:10px;object-fit:cover}
 /* loja */
 .secao{margin:20px 0 10px;font-size:26px}
 .caixas{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:12px}
@@ -196,6 +219,11 @@ nav button[aria-current=page]{color:#fff;background:rgba(255,255,255,.14)}
     <div class="lista" id="lista"></div>
   </section>
 
+  <section class="view" id="v-lutas" hidden>
+    <h2 class="secao">Arena de lutas</h2>
+    <div id="lutas"></div>
+  </section>
+
   <section class="view" id="v-album" hidden>
     <h2 class="secao">Álbum de espécies</h2>
     <div class="progresso"><span id="albumN">0 de 0</span><div class="trilho"><i id="albumBar"></i></div></div>
@@ -208,6 +236,7 @@ nav button[aria-current=page]{color:#fff;background:rgba(255,255,255,.14)}
   <button data-v="viveiro" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 21V9a8 8 0 0 1 16 0v12"/><path d="M8 21V7M12 21V5M16 21V7M3 21h18"/></svg>Viveiro</button>
   <button data-v="loja"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9h18v12H3zM2 5h20v4H2zM12 5v16"/></svg>Loja</button>
   <button data-v="ranking"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM17 6h3a3 3 0 0 1-3 4M7 6H4a3 3 0 0 0 3 4"/></svg>Ranking</button>
+  <button data-v="lutas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20l9-9M13 11l3-7 4 4-7 3M20 20l-9-9M11 11L8 4 4 8l7 3"/></svg>Lutas</button>
   <button data-v="album"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h7v16H4zM13 4h7v16h-7z"/></svg>Álbum</button>
 </nav>
 
@@ -286,8 +315,8 @@ function caixaArte(cx,cls='arte'){return `<svg class="${cls}" viewBox="0 0 80 74
 
 /* ---------- estado ---------- */
 let S;
-function novoJogo(){return {v:1,dinheiro:120,nivel:0,aves:[],ninhos:[],vistos:{},t:Date.now(),salvo:0,caixas:0,vendidas:0}}
-function arrumar(){S.ninhos=S.ninhos||[];S.aves.forEach(a=>{if(!a.sexo)a.sexo=sexoPara(corDe(sp(a.esp),a.cor))})}
+function novoJogo(){return {v:1,dinheiro:400,nivel:0,aves:[],ninhos:[],vistos:{},t:Date.now(),salvo:0,caixas:0,vendidas:0}}
+function arrumar(){S.ninhos=S.ninhos||[];S.jogadorId=S.jogadorId||(Date.now().toString(36)+Math.random().toString(36).slice(2,10));S.aves.forEach(a=>{if(!a.sexo)a.sexo=sexoPara(corDe(sp(a.esp),a.cor))})}
 const noNinho=uid=>S.ninhos.some(n=>n.a===uid||n.b===uid);
 const descansando=a=>(a.desc||0)>Date.now();
 function lerLocal(){try{const r=localStorage.getItem(KEY);return r?JSON.parse(r):null}catch(e){return null}}
@@ -425,12 +454,12 @@ function album(){
   $('#creditos').innerHTML=`<h3>Créditos das fotos</h3><p>Fotos do Wikimedia Commons em domínio público ou CC0 (livres de direitos autorais). Sem foto, a ave aparece desenhada.</p><ul>${CRED.map(c=>{const [ei,ci]=c.nome.split('-'),e=sp(ei);return {...c,nome:e?e.nome+(e.cores.length>1?' '+corDe(e,ci).nome:''):c.nome}}).map(c=>`<li>${esc(c.nome)}:${esc(c.autor||'autor desconhecido')}, ${esc(c.lic)} · <a href="${esc(c.url)}" target="_blank" rel="noopener">ver original</a></li>`).join('')}</ul>`;
 }
 let aba='viveiro';
-function tudo(){topo();({viveiro,loja,ranking,album})[aba]()}
+function tudo(){topo();({viveiro,loja,ranking,album,lutas:lutasUI})[aba]()}
 function ir(v){aba=v;document.querySelectorAll('.view').forEach(s=>s.hidden=s.id!=='v-'+v);document.querySelectorAll('nav button').forEach(b=>b.toggleAttribute('aria-current',b.dataset.v===v));if(document.querySelector('nav button[aria-current]'))document.querySelector('nav button[aria-current]').setAttribute('aria-current','page');scrollTo(0,0);tudo()}
 
 /* ---------- ficha / modal ---------- */
 let aberta=null,confirmaVenda=false;
-function fechar(){$('#modal').hidden=true;aberta=null;confirmaVenda=false;tudo()}
+function fechar(){if(recebido)responder(null);lutando=false;$('#modal').hidden=true;aberta=null;confirmaVenda=false;tudo()}
 function ficha(uid){
   const a=S.aves.find(x=>x.uid===uid);if(!a)return fechar();
   aberta=uid;const s=stats(a),L=lider(),Lv=lider('valor');
@@ -581,6 +610,13 @@ document.addEventListener('click',ev=>{
   else if(d.esp)figura(d.esp,d.cor);
   else if(d.casal){const [x,y]=d.casal.split(',');colocarNinho(x,y)}
   else if(d.chocar)chocar(d.chocar);
+  else if(d.desafiar)escolherParaDesafiar(d.desafiar);
+  else if(d.lutador)enviarDesafio(d.lutador);
+  else if(d.aceitar)responder(d.aceitar);
+  else if(b.id==='recusarDesafio')responder(null);
+  else if(b.id==='cancelarDesafio'){if(pend&&pend.id)mandar({t:'cancelar',id:pend.id});pend=null;lutasUI()}
+  else if(b.id==='trocarNome'){lutasUI.editar=true;lutasUI()}
+  else if(b.id==='salvarNome'){const v=$('#nomeJogador').value.trim().slice(0,16);if(!v){toast('Escreva um nome');return}S.nomeJogador=v;lutasUI.editar=false;salvar();if(conectado)ola();else conectar();lutasUI()}
   else if(b.id==='fecharFicha')fechar();
   else if(b.id==='verNova'){$('#modal').hidden=true;ir('viveiro');const el=document.querySelector(`.ave[data-uid="${d.uid}"]`);el&&el.scrollIntoView({block:'center'})}
   else if(b.id==='btnAmpliar'){const p=VIV[S.nivel+1];if(p&&pagar(p[1])){S.nivel++;salvar();toast('Agora você tem '+p[2]+' com '+p[0]+' lugares!');tudo()}}
@@ -590,13 +626,134 @@ document.addEventListener('click',ev=>{
 });
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#modal').hidden)fechar()});
 
+/* ---------- lutas online ---------- */
+const SERVIDOR=(!location.hostname||location.hostname==='localhost'||location.hostname==='127.0.0.1')?'ws://localhost:8080':'wss://viveiro-de-aves.onrender.com';
+let ws=null,conectado=false,online=[],pend=null,recebido=null,lutando=false;
+const aptas=()=>S.aves.filter(a=>a.cresc>=34&&!noNinho(a.uid)&&!(pend&&pend.uid===a.uid));
+function aveLuta(a){const s=stats(a);return {uid:a.uid,esp:a.esp,cor:a.cor,nome:a.nome,sexo:a.sexo,cresc:a.cresc,genes:a.genes,cuidado:a.cuidado,vida:s.vida,forca:s.forca,tam:Math.round(s.tam),poder:s.poder}}
+function mandar(m){if(ws&&ws.readyState===1)ws.send(JSON.stringify(m))}
+function ola(){const L=lider();mandar({t:'ola',id:S.jogadorId,nome:S.nomeJogador,lider:L?{nome:L.nome,esp:L.esp,cor:L.cor,poder:stats(L).poder}:null})}
+function conectar(){
+  if(!S.nomeJogador||(ws&&ws.readyState<2))return;
+  try{ws=new WebSocket(SERVIDOR)}catch(e){return}
+  ws.onopen=()=>{conectado=true;ola();if(aba==='lutas')lutasUI()};
+  ws.onmessage=e=>{try{receber(JSON.parse(e.data))}catch(x){}};
+  ws.onclose=()=>{conectado=false;ws=null;online=[];if(pend){pend=null;toast('Conexão caiu: desafio cancelado')}if(aba==='lutas')lutasUI();setTimeout(conectar,4000)};
+}
+function imgAve(o,cls=''){const e=sp(o.esp);return e?imgTag(e,corDe(e,o.cor),e.nome,cls):`<img src="${svgAve('#888','#ccc')}" alt="">`}
+function nomeEsp(o){const e=sp(o.esp);return e?e.nome:'Ave'}
+function lutasUI(){
+  const el=$('#lutas');
+  if(!S.nomeJogador||lutasUI.editar){
+    el.innerHTML=`<div class="cartao"><h3>Seu nome de jogador</h3><p>É assim que os outros jogadores vão te ver na arena.</p>
+      <input id="nomeJogador" maxlength="16" autocomplete="off" placeholder="Ex.: Enzo" value="${esc(S.nomeJogador||'')}"><button class="btn largo" id="salvarNome" style="width:100%">Entrar na arena</button></div>`;
+    return;
+  }
+  const v=(S.lutas||{}).v||0,d=(S.lutas||{}).d||0,apt=aptas();
+  let h=`<div class="cartao"><div class="status"><i class="${conectado?'on':''}"></i>${conectado?'Online como '+esc(S.nomeJogador):'Conectando ao servidor… pode levar até 1 minuto na primeira vez'}</div>
+    <p>Quem perde a luta entrega o pássaro para o vencedor. Lutam aves jovens e adultas que não estão no ninho.</p>
+    <div class="placar" style="margin-top:10px"><div><b>${v}</b><span>vitórias</span></div><div><b>${d}</b><span>derrotas</span></div></div>
+    <button class="btn claro" id="trocarNome" style="margin-top:10px">Trocar nome</button></div>`;
+  if(pend)h+=`<div class="cartao"><h3>Desafio enviado para ${esc(pend.nome)}</h3><p>Esperando a resposta (até 60 segundos). Sua ave: ${esc(pend.aveNome)}.</p><button class="btn vermelho" id="cancelarDesafio" style="margin-top:8px">Cancelar</button></div>`;
+  h+=`<h3 style="margin:16px 0 8px">Jogadores online</h3>`;
+  h+=online.length?`<div class="lista" style="margin:0">${online.map(j=>`<div class="oponente">${j.lider?imgAve(j.lider):`<img src="${svgAve('#888','#ccc')}" alt="">`}<div><b>${esc(j.nome)}</b><div class="sub">${j.lider?'Líder: '+esc(j.lider.nome)+' · '+esc(nomeEsp(j.lider))+' · poder '+fmt(j.lider.poder):'Ainda sem aves'}</div></div>
+      <button class="btn" data-desafiar="${esc(j.id)}" ${pend||!apt.length||!conectado?'disabled':''}>Desafiar</button></div>`).join('')}</div>`
+    :`<div class="vazio" style="min-height:0">${conectado?'Ninguém online agora. Mande o link do jogo para um amigo e peça para ele abrir a aba Lutas:':'Assim que conectar, os jogadores online aparecem aqui.'}<b style="color:var(--ink);word-break:break-all">${esc(location.href.split('#')[0])}</b></div>`;
+  if(!apt.length)h+=`<p class="sub" style="margin-top:10px">Você precisa de um pássaro jovem ou adulto fora do ninho para lutar.</p>`;
+  el.innerHTML=h;
+}
+function listaEscolha(acao){
+  return `<div class="escolha">${aptas().sort((x,y)=>stats(y).poder-stats(x).poder).map(a=>{const s=stats(a);return `<button class="btn claro" ${acao}="${a.uid}">${imgTag(s.e,s.c,s.e.nome)}<span><b>${esc(a.nome)}</b><div class="sub">${esc(s.e.nome)} ${esc(s.c.nome)} · vale $${fmt(s.valor)}</div></span><b>${fmt(s.poder)}</b></button>`}).join('')}</div>`;
+}
+function escolherParaDesafiar(pid){
+  const j=online.find(x=>x.id===pid);if(!j)return;
+  escolherParaDesafiar.pid=pid;
+  $('#folha').innerHTML=`<h2>Desafiar ${esc(j.nome)}</h2><p class="sub">${j.lider?'O líder dele é '+esc(j.lider.nome)+' ('+esc(nomeEsp(j.lider))+', poder '+fmt(j.lider.poder)+'), mas ele escolhe qual ave vai lutar.':''} Escolha o seu lutador. Se perder, o pássaro vai para ${esc(j.nome)}.</p>${listaEscolha('data-lutador')}
+    <div class="acoes"><button class="btn claro largo" id="fecharFicha">Voltar</button></div>`;
+  $('#modal').hidden=false;
+}
+function enviarDesafio(uid){
+  const j=online.find(x=>x.id===escolherParaDesafiar.pid),a=S.aves.find(x=>x.uid===uid);if(!j||!a)return;
+  pend={uid,nome:j.nome,aveNome:a.nome,id:null};
+  mandar({t:'desafio',para:j.id,ave:aveLuta(a)});
+  $('#modal').hidden=true;lutasUI();toast('Desafio enviado para '+j.nome);
+}
+function mostrarDesafio(m){
+  recebido=m;const apt=aptas();
+  $('#folha').innerHTML=`<h2>${esc(m.nome)} te desafiou!</h2>
+    <div class="oponente" style="margin:10px 0">${imgAve(m.ave)}<div><b>${esc(m.ave.nome)}</b><div class="sub">${esc(nomeEsp(m.ave))} · vida ${fmt(m.ave.vida)} · força ${fmt(m.ave.forca)}</div></div><b>${fmt(m.ave.poder)}</b></div>
+    <p class="sub">Escolha quem vai lutar. Quem perder entrega o pássaro para o vencedor.</p>
+    ${apt.length?listaEscolha('data-aceitar'):'<p>Você não tem aves jovens ou adultas livres para lutar.</p>'}
+    <div class="acoes"><button class="btn vermelho largo" id="recusarDesafio">Recusar</button></div>`;
+  $('#modal').hidden=false;
+}
+function responder(uid){
+  if(!recebido)return;
+  if(uid){const a=S.aves.find(x=>x.uid===uid);if(!a)return;mandar({t:'resposta',id:recebido.id,aceito:true,ave:aveLuta(a)});$('#folha').innerHTML='<div class="revelar"><h2>Preparando a luta…</h2></div>'}
+  else{mandar({t:'resposta',id:recebido.id,aceito:false});$('#modal').hidden=true}
+  recebido=null;
+}
+function aplicarLuta(m){
+  const eu=m.eu,minha=eu==='a'?m.a:m.b,deles=eu==='a'?m.b:m.a,ganhei=m.vencedor===eu;
+  S.lutas=S.lutas||{v:0,d:0};
+  if(ganhei){
+    S.lutas.v++;const e=sp(deles.esp);
+    if(e){
+      const nova={uid:Date.now().toString(36)+Math.random().toString(36).slice(2,6),esp:e.id,cor:corDe(e,deles.cor).id,cresc:deles.cresc,fome:70,feliz:50,genes:deles.genes,cuidado:deles.cuidado,nome:deles.nome,sexo:deles.sexo};
+      if(S.aves.length<cap()){S.aves.push(nova);S.vistos[e.id+':'+nova.cor]=1;return 'O pássaro '+deles.nome+' agora é seu!'}
+      const v=stats(nova).valor;S.dinheiro+=v;return 'Viveiro cheio: '+deles.nome+' foi vendido por $'+fmt(v)+'.';
+    }
+    return 'Você venceu!';
+  }
+  S.lutas.d++;S.aves=S.aves.filter(x=>x.uid!==minha.uid);
+  return minha.nome+' agora pertence a '+(eu==='a'?m.nomeB:m.nomeA)+'.';
+}
+function animarLuta(m){
+  pend=null;recebido=null;
+  const resultado=aplicarLuta(m);salvar();topo();
+  const eu=m.eu,ganhei=m.vencedor===eu,A=m.a,B=m.b,hp={a:A.vida,b:B.vida};
+  $('#folha').innerHTML=`<h2 style="text-align:center">${esc(m.nomeA)} × ${esc(m.nomeB)}</h2>
+   <div class="arena"><div class="lado" id="ladoA">${imgAve(A)}<b>${esc(A.nome)}</b><span class="sub">${esc(nomeEsp(A))}</span><div class="hp"><i id="hpA" style="width:100%"></i></div></div>
+   <div class="lado vermelho" id="ladoB">${imgAve(B)}<b>${esc(B.nome)}</b><span class="sub">${esc(nomeEsp(B))}</span><div class="hp"><i id="hpB" style="width:100%"></i></div></div>
+   <div class="vs" id="narra">Luta!</div></div><div id="fimLuta"></div>`;
+  $('#modal').hidden=false;lutando=true;
+  const rapido=matchMedia('(prefers-reduced-motion: reduce)').matches;let i=0;
+  const passo=()=>{
+    if(!lutando)return;
+    if(i>=m.log.length){
+      lutando=false;
+      $('#narra').textContent=(m.vencedor==='a'?A.nome:B.nome)+' venceu!';
+      $('#fimLuta').innerHTML=`<div class="natureza" style="text-align:center"><b>${ganhei?'Vitória!':'Derrota'}</b>${esc(resultado)}</div><div class="acoes"><button class="btn largo" id="fecharFicha">Continuar</button></div>`;
+      return;
+    }
+    const g=m.log[i++],atk=g.q==='a'?A:B,alvo=g.q==='a'?'b':'a';
+    document.querySelectorAll('.arena .lado').forEach(x=>x.classList.remove('bate','leva'));
+    $(g.q==='a'?'#ladoA':'#ladoB').classList.add('bate');
+    if(g.dano){hp[alvo]=Math.max(0,hp[alvo]-g.dano);$(alvo==='a'?'#ladoA':'#ladoB').classList.add('leva');
+      $(alvo==='a'?'#hpA':'#hpB').style.width=(hp[alvo]/(alvo==='a'?A.vida:B.vida)*100)+'%';
+      $('#narra').textContent=atk.nome+(g.critico?' acertou em cheio! −':' bicou! −')+g.dano;}
+    else $('#narra').textContent=(alvo==='a'?A:B).nome+' desviou!';
+    setTimeout(passo,rapido?60:650);
+  };
+  setTimeout(passo,rapido?0:700);
+}
+function receber(m){
+  if(m.t==='lista'){online=m.jogadores.filter(j=>j.id!==S.jogadorId);if(aba==='lutas')lutasUI()}
+  else if(m.t==='enviado'){if(pend)pend.id=m.id}
+  else if(m.t==='desafio'){if(recebido||lutando||pend)mandar({t:'resposta',id:m.id,aceito:false});else mostrarDesafio(m)}
+  else if(m.t==='recusado'||m.t==='expirou'){if(pend&&pend.id===m.id){toast(m.t==='recusado'?(m.nome||'O jogador')+' recusou o desafio':'O desafio expirou');pend=null;if(aba==='lutas')lutasUI()}}
+  else if(m.t==='cancelado'){if(recebido&&recebido.id===m.id){recebido=null;$('#modal').hidden=true;toast('O desafio foi cancelado')}if(pend&&pend.id===m.id){pend=null;if(aba==='lutas')lutasUI()}}
+  else if(m.t==='aviso'){toast(m.msg);pend=null;if(aba==='lutas')lutasUI()}
+  else if(m.t==='luta')animarLuta(m);
+}
+
 /* ---------- relógio do jogo ---------- */
 let liderAntes=null,seg=0;
 function tique(){
   passarTempo();
   if(aba==='viveiro'){
     S.aves.forEach(a=>{const el=document.querySelector(`.ave[data-uid="${a.uid}"]`);if(el)pinta(el,a)});
-    const L=lider();if((L&&L.uid)!==liderAntes){liderAntes=L&&L.uid;viveiro()}
+    const L=lider();if((L&&L.uid)!==liderAntes){liderAntes=L&&L.uid;viveiro();ola()}
     ninhosTique();
   }
   if(!S.aves.length&&S.dinheiro<CAIXAS[0].preco){S.dinheiro=CAIXAS[0].preco;salvar();toast('Ajuda do viveiro: moedas para uma nova caixa');if(aba==='loja')loja()}
@@ -612,9 +769,10 @@ function start(data){
   window.claude?.hot?.snapshot?.(()=>({S}));
   ir('viveiro');
   liderAntes=(lider()||{}).uid;
-  if(!S.aves.length&&!S.caixas)toast('Você ganhou $120. Abra sua primeira caixa na Loja!');
+  if(!S.aves.length&&!S.caixas)toast('Você ganhou $400. Abra sua primeira caixa na Loja!');
   setInterval(tique,1000);
   nuvem();
+  conectar();
 }
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
