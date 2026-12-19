@@ -339,7 +339,9 @@ function avancar(a,min){
   if(min>tf)a.cuidado=Math.max(0.7,a.cuidado-0.0005*(min-tf));
 }
 function passarTempo(){
-  const agora=Date.now(),min=Math.min(1440,Math.max(0,(agora-S.t)/60000));
+  const agora=Date.now(),min=Math.min(1440,Math.max(0,(agora-S.t)/60000)),dt=(agora-S.t)/1000;
+  // 1 moeda por segundo enquanto o jogo está aberto (pausas longas, como app fechado, não contam).
+  if(dt>0&&dt<=5){S.resto=(S.resto||0)+dt;const g=Math.floor(S.resto);S.resto-=g;S.dinheiro+=g}
   S.t=agora;
   if(min>0)S.aves.forEach(a=>avancar(a,min));
 }
@@ -758,6 +760,7 @@ function tique(){
   }
   if(!S.aves.length&&S.dinheiro<CAIXAS[0].preco){S.dinheiro=CAIXAS[0].preco;salvar();toast('Ajuda do viveiro: moedas para uma nova caixa');if(aba==='loja')loja()}
   if(++seg%15===0)salvar();
+  if(aba==='loja'){document.querySelectorAll('[data-caixa]').forEach(b=>{const cx=CAIXAS.find(c=>c.id===b.dataset.caixa);if(cx)b.disabled=S.dinheiro<cx.preco});const p=VIV[S.nivel+1],ba=$('#btnAmpliar');if(p&&ba)ba.disabled=S.dinheiro<p[1]}
   topo();
 }
 
